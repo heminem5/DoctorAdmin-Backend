@@ -1,8 +1,20 @@
 -- ----------------------------
 -- TODO1 创建Mysql数据库和表，只需执行一次
 -- ----------------------------
-Create Database If Not Exists docter_manage Character Set UTF8;
+Create Database If Not Exists docter_manage Character Set utf8mb4 Collate utf8mb4_general_ci;
 use docter_manage;
+
+-- 先删表，确保重复执行脚本不报错
+drop table if exists tb_chat;
+drop table if exists tb_fmri;
+drop table if exists tb_article;
+drop table if exists tb_madrs;
+drop table if exists tb_phq;
+drop table if exists tb_cesd;
+drop table if exists tb_doctorAdvice;
+drop table if exists tb_patient;
+drop table if exists tb_doctor;
+drop table if exists tb_admin;
 
 create table tb_admin (
     id varchar(255) comment '主键',
@@ -80,7 +92,75 @@ create table tb_madrs (
     jieg varchar(255) comment '结果',
     PRIMARY KEY (`id`)
 )comment 'MADRS量表表';
+CREATE TABLE tb_cesd (
+    id varchar(255) comment '主键',
+    createtime datetime comment '测试时间',
+    cesr varchar(255) comment '测试人',
+    s1 varchar(255) comment '题目1',
+    s2 varchar(255) comment '题目2',
+    s3 varchar(255) comment '题目3',
+    s4 varchar(255) comment '题目4',
+    s5 varchar(255) comment '题目5',
+    s6 varchar(255) comment '题目6',
+    s7 varchar(255) comment '题目7',
+    s8 varchar(255) comment '题目8',
+    s9 varchar(255) comment '题目9',
+    s10 varchar(255) comment '题目10',
+    s11 varchar(255) comment '题目11',
+    s12 varchar(255) comment '题目12',
+    s13 varchar(255) comment '题目13',
+    s14 varchar(255) comment '题目14',
+    s15 varchar(255) comment '题目15',
+    s16 varchar(255) comment '题目16',
+    s17 varchar(255) comment '题目17',
+    s18 varchar(255) comment '题目18',
+    s19 varchar(255) comment '题目19',
+    s20 varchar(255) comment '题目20',
+    score int comment '总分',
+    jieg varchar(255) comment '结果',
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='CES-D量表表';
 
+create table tb_article (
+    id varchar(255) comment '主键',
+    title varchar(255) comment '标题',
+    content_md mediumtext comment '文章markdown内容',
+    summary varchar(500) comment '摘要',
+    cover varchar(255) comment '封面图URL',
+    tags varchar(255) comment '标签，逗号分隔',
+    status varchar(20) comment '状态:ONLINE/OFFLINE',
+    author varchar(255) comment '作者',
+    createtime datetime comment '创建时间',
+    updatetime datetime comment '更新时间',
+    PRIMARY KEY (`id`)
+) comment '心理健康知识文章表';
+create table tb_fmri (
+    id varchar(255) comment '主键',
+    huanz varchar(255) comment '患者ID',
+    image varchar(255) comment '上传图片fileid',
+    status varchar(20) comment '状态:PENDING/RUNNING/SUCCESS/FAILED',
+    result_label varchar(255) comment '识别结论/分类标签',
+    result_score varchar(64) comment '置信度/分数',
+    result_json text comment '模型原始返回JSON',
+    remark varchar(500) comment '备注',
+    createtime datetime comment '创建时间',
+    finishtime datetime comment '完成时间',
+    PRIMARY KEY (`id`)
+) comment 'fMRI识别记录表';
+CREATE TABLE `tb_chat` (
+  `id`         varchar(64)  NOT NULL COMMENT '主键',
+  `sid`        varchar(64)  NOT NULL COMMENT '发送者ID',
+  `rid`        varchar(64)  NOT NULL COMMENT '接收者ID（单房间模式用 service-room）',
+  `stype`      varchar(32)  NOT NULL COMMENT '发送者类型（doctor/patient/admin 等）',
+  `rtype`      varchar(32)  NOT NULL COMMENT '接收者类型（单房间模式用 room）',
+  `content`    text         NOT NULL COMMENT '消息内容',
+  `createtime` datetime     NOT NULL COMMENT '创建时间',
+  `flag`       char(1)      NOT NULL DEFAULT 'N' COMMENT '是否已读 N/Y',
+  PRIMARY KEY (`id`),
+  KEY `idx_rid_time` (`rid`,`createtime`),
+  KEY `idx_rid_flag` (`rid`,`flag`),
+  KEY `idx_pair` (`sid`,`rid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='聊天消息';
 
 
 
@@ -100,6 +180,8 @@ insert into tb_doctor values('96','hhh','123','李宇文','女','17751660503','1
 insert into tb_doctor values('97','sss','123','王嘉下','男','17051660503','836878','17');
 insert into tb_doctor values('98','meik','123','钟停停','男','18781660743','304314','19');
 insert into tb_doctor values('99','ccc','123','胡哲茂','女','17693364501','491003','20');
+INSERT INTO tb_doctor VALUES ('105', '1', '1', '何杰', '男', '13850049065', '491007','20');
+
 
     
 -- 患者 插入语句
@@ -108,6 +190,7 @@ insert into tb_patient values('101','bbl','123','张烨磊','女','17091664003',
 insert into tb_patient values('102','ddn','123','王尼玛','男','13359540563','654022200201228282','中度');
 insert into tb_patient values('103','dymi','123','张西磊','女','17650654541','350105200206138481','中度');
 insert into tb_patient values('104','ndga','123','叶宏邈','男','13850049063','210203200203100011','中度');
+INSERT INTO tb_patient VALUES ('105', '1', '1', '何杰', '男', '13850049065', '210203200203100011','中度');
 
     
     
@@ -128,6 +211,7 @@ insert into tb_madrs values('119','2024-12-15 17:31:21','101','2看起来是悲�
 
 
 -- TODO3 创建用户并授权
+DROP USER IF EXISTS 'docter_manage'@'%';
 CREATE USER 'docter_manage'@'%' IDENTIFIED BY 'docter_manage';
 GRANT ALL ON docter_manage.* TO 'docter_manage'@'%';
 

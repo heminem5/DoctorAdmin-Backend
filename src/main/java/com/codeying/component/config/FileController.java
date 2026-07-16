@@ -4,6 +4,9 @@ import com.codeying.App;
 import com.codeying.component.ApiResult;
 import com.codeying.component.utils.CommonUtils;
 import com.codeying.controller.BaseController;
+import com.codeying.entity.Fmri;
+import com.codeying.service.FmriService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -11,10 +14,16 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.ServletOutputStream;
 import java.io.*;
 import java.net.URLEncoder;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/file")
 public class FileController extends BaseController {
+
+    @Autowired
+    private FmriService fmriService;
 
     /**
      * 文件上传
@@ -24,6 +33,41 @@ public class FileController extends BaseController {
     public ApiResult upload(@RequestParam("file") MultipartFile file){
         String fileid = CommonUtils.upload(file);
         return ApiResult.successData(fileid);
+    }
+
+    /**
+     * 文件上传并触发异步识别（携带patientId）。
+     */
+    @PostMapping("/uploadAndRecognize")
+    @ResponseBody
+    public ApiResult uploadAndRecognize(@RequestParam("file") MultipartFile file,
+                                        @RequestParam("patientId") String patientId,
+                                        @RequestParam(value = "remark", required = false) String remark) {
+        if (file == null || file.isEmpty()) {
+            return ApiResult.fail("文件为空");
+        }
+        if (patientId == null || "".equals(patientId.trim())) {
+            return ApiResult.fail("patientId不能为空");
+        }
+
+        String fileid = CommonUtils.upload(file);
+
+        Fmri fmri = new Fmri();
+        fmri.setId(CommonUtils.newId());
+        fmri.setHuanz(patientId);
+        fmri.setImage(fileid);
+        fmri.setRemark(remark);
+        fmri.setStatus("PENDING");
+        fmri.setCreatetime(new Date());
+        fmriService.save(fmri);
+
+        fmriService.startAsyncRecognition(fmri);
+
+        Map<String, String> data = new HashMap<>();
+        data.put("id", fmri.getId());
+        data.put("fileid", fileid);
+        data.put("status", fmri.getStatus());
+        return ApiResult.successData(data);
     }
 
     /**

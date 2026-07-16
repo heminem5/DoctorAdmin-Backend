@@ -126,5 +126,31 @@ public class ChatServiceImpl extends ServiceImpl<ChatMapper, Chat> implements Ch
 
         return list(wrapper);
     }
+
+    @Override
+    public List<Chat> getRoomChat(String roomId) {
+        QueryWrapper<Chat> wrapper = new QueryWrapper<>();
+        wrapper.eq("rid", roomId);
+        wrapper.orderByAsc("createtime");
+        return list(wrapper);
+    }
+
+    @Override
+    public int unreadRoomCount(String roomId, String userId) {
+        QueryWrapper<Chat> wrapper = new QueryWrapper<>();
+        wrapper.eq("flag", "N");
+        wrapper.eq("rid", roomId);
+        wrapper.ne("sid", userId);
+        return Math.toIntExact(count(wrapper));
+    }
+
+    @Override
+    public void markRoomRead(String roomId, String userId) {
+        UpdateWrapper<Chat> wrapper = new UpdateWrapper<>();
+        wrapper.eq("rid", roomId);
+        wrapper.ne("sid", userId);
+        wrapper.set("flag", "Y");
+        update(wrapper);
+    }
 }
 

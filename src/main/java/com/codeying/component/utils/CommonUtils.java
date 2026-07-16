@@ -1,22 +1,17 @@
 package com.codeying.component.utils;
 
 import com.codeying.App;
-import org.apache.commons.fileupload.FileItem;
-import org.apache.commons.fileupload.FileItemFactory;
-import org.apache.commons.fileupload.disk.DiskFileItemFactory;
-import org.apache.commons.fileupload.servlet.ServletFileUpload;
 import org.apache.commons.io.FileUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletRequest;
 import java.io.File;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.UUID;
 
 /**
  * 常用工具类
@@ -28,9 +23,10 @@ public class CommonUtils {
     static {
         //创建上传文件的文件夹
         System.out.println(fileUploadPath);
-        File file = new File(fileUploadPath);
-        if (!file.exists()) {
-            file.mkdirs();
+        try {
+            Files.createDirectories(Paths.get(fileUploadPath));
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 
@@ -41,10 +37,20 @@ public class CommonUtils {
      * @return
      */
     public static String upload(MultipartFile myfileFile) {
-        String fileName = handleFileName(myfileFile.getOriginalFilename());
-        //处理文件名
+        // 使用UUID生成文件名，保留原始后缀，避免重名覆盖
+        String original = myfileFile.getOriginalFilename();
+        String suffix = "";
+        if (original != null) {
+            int idx = original.lastIndexOf('.');
+            if (idx != -1 && idx < original.length() - 1) {
+                suffix = original.substring(idx);
+            }
+        }
+
+        String fileName = UUID.randomUUID().toString().replace("-", "") + suffix;
         try {
-            FileUtils.writeByteArrayToFile(new File(fileUploadPath + fileName), myfileFile.getBytes());
+            Path target = Paths.get(fileUploadPath, fileName);
+            FileUtils.writeByteArrayToFile(target.toFile(), myfileFile.getBytes());
         } catch (IOException e) {
             e.printStackTrace();
         }

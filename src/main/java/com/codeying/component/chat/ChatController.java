@@ -6,11 +6,9 @@ import com.codeying.controller.BaseController;
 import com.codeying.entity.LoginUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,58 +16,69 @@ import java.util.Map;
 @RequestMapping("/wechat")
 public class ChatController extends BaseController {
 
+    private static final String ROOM_ID = "service-room";
+    private static final String ROOM_TYPE = "room";
+
     @Autowired
     private ChatService chatService;
 
     @GetMapping
     @ResponseBody
     public ApiResult chat() {
-        //根据联系对方用户类型rtype获取用户姓名
         LoginUser loginUser = getCurrentUser();
-        List<Chat> chatList = chatService.chatList(loginUser.getId(), loginUser.getRole());
-        return successData(chatList);
+        if (loginUser == null) {
+            return ApiResult.fail("尚未登陆！");
+        }
+        List<Chat> chats = chatService.getRoomChat(ROOM_ID);
+        chatService.markRoomRead(ROOM_ID, loginUser.getId());
+        return successData(chats);
     }
 
     @PostMapping
     @ResponseBody
     public ApiResult receiveAndSend(@RequestBody Map<String,String> map) {
-        String rid = map.get("rid");
-        String rtype = map.get("rtype");
+        if (map == null || map.isEmpty()) {
+            return ApiResult.fail("参数错误");
+        }
         String action = map.get("action");
         String content = map.get("content");
+        if (action == null) {
+            return ApiResult.fail("参数错误");
+        }
         if ("send".equals(action)) {
-            return send(rid, rtype, content);
+            return send(content);
         } else if ("receive".equals(action)) {
-            return receive(rid, rtype);
+            return receive();
         } else if ("unread".equals(action)) {
             LoginUser loginUser = getCurrentUser();
-            int count = chatService.unreadCount(loginUser.getId(), null);
+            if (loginUser == null) {
+                return ApiResult.fail("尚未登陆！");
+            }
+            int count = chatService.unreadRoomCount(ROOM_ID, loginUser.getId());
             return successData(count);
         }
         return success();
     }
 
-    public ApiResult receive(String rid, String rtype) {
+    public ApiResult receive() {
         LoginUser loginUser = getCurrentUser();
         if (loginUser == null) {
             return ApiResult.fail("尚未登陆！");
         }
-        if (loginUser.getId().equals(rid)) {
-            return ApiResult.fail("不可和自己聊天！");
-        }
-        List<Chat> chats = chatService.getChat(rid, rtype, loginUser.getId(), loginUser.getRole());
+        List<Chat> chats = chatService.getRoomChat(ROOM_ID);
+        chatService.markRoomRead(ROOM_ID, loginUser.getId());
         return ApiResult.successData(chats);
     }
 
-    public ApiResult send(String rid, String rtype, String content) {
+    public ApiResult send(String content) {
         LoginUser loginUser = getCurrentUser();
         if (loginUser == null) {
             return ApiResult.fail("尚未登陆！");
         }
         Chat chat = new Chat();
         chat.setId(CommonUtils.newId());
-        chat.setRid(rid);
-        chat.setRtype(rtype);
+        chat.setRid(ROOM_ID);
+        chat.setRtype(ROOM_TYPE);
         chat.setSid(loginUser.getId());
         chat.setStype(loginUser.getRole());
         chat.setContent(content);

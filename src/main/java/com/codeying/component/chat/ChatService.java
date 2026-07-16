@@ -18,5 +18,11 @@ public interface ChatService extends IService<Chat> {
     List<Chat> getChat(String rid, String rtype, String id, String role);
 
     int unreadCount(String userId, String hisId);
+
+    List<Chat> getRoomChat(String roomId);
+
+    int unreadRoomCount(String roomId, String userId);
+
+    void markRoomRead(String roomId, String userId);
 }
 
